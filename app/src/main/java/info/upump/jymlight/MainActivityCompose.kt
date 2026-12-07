@@ -18,7 +18,16 @@ class MainActivityCompose : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installSplashScreen()
+        installSplashScreen().apply {
+            setOnExitAnimationListener { provider ->
+                provider.view.animate()
+                    .alpha(0f)
+                    .setDuration(SPLASH_FADE_DURATION_MS)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction { provider.remove() }
+                    .start()
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         /*    enableEdgeToEdge(
@@ -36,5 +45,9 @@ class MainActivityCompose : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SPLASH_FADE_DURATION_MS = 400L
     }
 }
