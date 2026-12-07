@@ -10,6 +10,7 @@ import info.upump.jymlight.models.entity.ExerciseDescription
 import info.upump.jymlight.models.entity.Sets
 import info.upump.jymlight.models.entity.TypeMuscle
 import info.upump.jymlight.models.entity.Workout
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,7 @@ import javax.inject.Inject
 class WorkoutDetailVM @Inject constructor(
     private val workoutRepo: WorkoutRepo,
     private val exerciseRepo: ExerciseRepo,
+    private val appScope: CoroutineScope,
 ) : info.upump.jymlight.ui.screens.viewmodel.BaseVMWithStateLoad(),
     info.upump.jymlight.ui.screens.viewmodel.WorkoutDetailVMInterface {
 
@@ -115,6 +117,29 @@ class WorkoutDetailVM @Inject constructor(
     override fun deleteSub(it: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             exerciseRepo.delete(it)
+        }
+    }
+
+    // перестановка при drag-and-drop: меняем только порядок в памяти, БД пишется по окончании drag
+    fun moveExercise(from: Int, to: Int) {
+        val current = _exercises.value
+        // kimi по запросу закоментить Log.e("kimi-reorder", "moveExercise from=$from to=$to size=${current.size}")
+        if (from !in current.indices || to !in current.indices || from == to) return
+        _exercises.update { list ->
+            list.toMutableList().apply { add(to, removeAt(from)) }
+        }
+    }
+
+    // вызвать по окончании перетаскивания: фиксирует новый порядок в БД.
+    // Запускается в app scope, чтобы запись завершилась даже при выходе с экрана/сворачивании
+    fun saveExercisesOrder() {
+        val ordered = _exercises.value
+        // kimi по запросу закоментить Log.e("kimi-reorder", "saveExercisesOrder size=${ordered.size} ids=${ordered.map { it.id }}")
+        appScope.launch {
+            exerciseRepo.updateAll(ordered.mapIndexed { index, exercise ->
+                exercise.orderIndex = index
+                Exercise.mapToEntity(exercise)
+            })
         }
     }
 

@@ -62,7 +62,8 @@ class Workout(
             val listEntityWorkout = entity.listExerciseEntity
             val listExercises = mutableListOf<Exercise>()
 
-            listEntityWorkout.forEach() {
+            // @Relation отдаёт дочерние сущности без гарантии порядка — сортируем по order_index
+            listEntityWorkout.sortedBy { it.exerciseEntity.order_index }.forEach() {
                 listExercises.add(Exercise.mapFromFullDbEntity(it))
             }
 

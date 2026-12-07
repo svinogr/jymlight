@@ -41,7 +41,10 @@ fun RowChips(modifier: Modifier, vararg chips: Chips) {
                 onClick = { it.action() },
                 label = { Text(text = it.title, color = MaterialTheme.colorScheme.onPrimary) },
                 modifier = Modifier.padding(end = 4.dp, start = 4.dp),
-                border = AssistChipDefaults.assistChipBorder(borderColor = MaterialTheme.colorScheme.onPrimary),
+                border = AssistChipDefaults.assistChipBorder(
+                    enabled = true,
+                    borderColor = MaterialTheme.colorScheme.onPrimary
+                ),
                 colors = AssistChipDefaults.assistChipColors(
                     leadingIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),

@@ -43,8 +43,7 @@ fun ExerciseItemCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(0.dp).clickable { actionNav(exercise.id) },
-        elevation = CardDefaults.cardElevation(0.dp),
+            .padding(0.dp).clickable { actionNav(exercise.id) },        elevation = CardDefaults.cardElevation(0.dp),
         shape = RoundedCornerShape(0.dp),
 
         ) {
@@ -72,7 +71,7 @@ fun ExerciseItemCard(
                     )
                 }
             }
-            Column(modifier = modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
                 val modifierCol = Modifier
                     .padding(end = 8.dp)
                 Text(
@@ -80,7 +79,7 @@ fun ExerciseItemCard(
                     style = MyTextTitleLabel16,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 if (!exercise.isTemplate) {

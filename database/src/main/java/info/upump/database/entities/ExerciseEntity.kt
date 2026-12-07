@@ -24,6 +24,9 @@ data class ExerciseEntity(
     var template: Int = 0,
 
     @ColumnInfo
+    var order_index: Int = 0,
+
+    @ColumnInfo
     var start_date: String = "",
 
     @ColumnInfo

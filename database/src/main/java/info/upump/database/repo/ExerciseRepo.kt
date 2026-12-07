@@ -40,7 +40,15 @@ class ExerciseRepo @Inject constructor(db: RoomDB, private val setsRepo: SetsRep
 
 
     override fun update(item: ExerciseEntity): ExerciseEntity {
-        TODO("Not yet implemented")
+        exerciseDao.updateAll(listOf(item))
+        return item
+    }
+
+    fun getMaxOrderIndexByParent(parentId: Long): Int =
+        exerciseDao.getMaxOrderIndexByParent(parentId) ?: -1
+
+    fun updateAll(list: List<ExerciseEntity>) {
+        exerciseDao.updateAll(list)
     }
 
     override fun save(item: ExerciseEntity): ExerciseEntity {

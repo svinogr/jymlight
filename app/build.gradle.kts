@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.constraintlayout.compose)
+    implementation(libs.reorderable)
     implementation(libs.gson)
 
     implementation(platform(libs.compose.bom))
