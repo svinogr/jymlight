@@ -5,6 +5,7 @@ import info.upump.database.entities.ExerciseFullEntity
 
 class Exercise(
     var typeMuscle: TypeMuscle = TypeMuscle.CALVES,
+    var orderIndex: Int = 0,
     var isDefaultType: Boolean = false,
     var isTemplate: Boolean = false,
     var setsList: MutableList<Sets> = ArrayList(),
@@ -64,6 +65,7 @@ class Exercise(
                 ?.let { TypeMuscle.entries.firstOrNull { e -> e.name == it } }
                 ?: TypeMuscle.CALVES
             exercise.isTemplate = entity.template == 1
+            exercise.orderIndex = entity.order_index
 
             return exercise
         }
@@ -77,6 +79,7 @@ class Exercise(
             exerciseEntity.type_exercise = exercise.typeMuscle.toString()
             exerciseEntity.default_type = if(exercise.isDefaultType) 1 else 0
             exerciseEntity.template = if(exercise.isTemplate) 1 else 0
+            exerciseEntity.order_index = exercise.orderIndex
             exerciseEntity.start_date = exercise.startStringFormatDate
             exerciseEntity.finish_date = exercise.finishStringFormatDate
 

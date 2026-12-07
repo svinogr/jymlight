@@ -61,6 +61,7 @@ class ExerciseChooseVM @Inject constructor(
                 exercise.isTemplate = false
                 exercise.descriptionId = exeDescId
                 exercise.comment = exeFullEnt.exerciseEntity.comment!!
+                exercise.orderIndex = exerciseRepo.getMaxOrderIndexByParent(parentId) + 1
 
                 val save =  exerciseRepo.save(Exercise.mapToEntity(exercise))
 

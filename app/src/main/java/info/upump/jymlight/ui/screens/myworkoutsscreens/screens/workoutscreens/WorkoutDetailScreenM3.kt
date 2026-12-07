@@ -172,8 +172,9 @@ fun WorkoutDetailScreenM3(
                     list = exercisesList.value.collectAsState().value,
                     listState, navHost = navHostController,
                     Modifier.weight(4f),
-
-                    ) { del(it) }
+                    onMove = { from, to -> workoutVM.moveExercise(from, to) },
+                    onDragEnd = { workoutVM.saveExercisesOrder() },
+                ) { del(it) }
             }
         }
     }
