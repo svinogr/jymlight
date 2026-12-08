@@ -21,13 +21,22 @@ class App : Application() {
         createStopWatchWatchNotificationChannel()
     }
 
+    // IMPORTANCE_LOW убран: MIUI складывает такие уведомления в «неважные»
+    // и прячет кнопки действий. Новый канал — DEFAULT, но без звука/вибрации.
+    // Важность существующего канала изменить нельзя, поэтому новый id,
+    // а старый канал удаляем.
     private fun createStopWatchNotificationChannel() {
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        notificationManager.deleteNotificationChannel(OLD_STOPWATCH_CHANNEL_ID)
         val channel = NotificationChannel(
             StopWatchService.CHANNEL_ID,
             getString(R.string.stopwatch_channel_name),
-            NotificationManager.IMPORTANCE_LOW
-        )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            setSound(null, null)
+            enableVibration(false)
+        }
+        notificationManager.createNotificationChannel(channel)
     }
 
     // Канал для минутных уведомлений на часы: должен быть с вибрацией,
@@ -41,5 +50,9 @@ class App : Application() {
         channel.enableVibration(true)
         channel.vibrationPattern = longArrayOf(0, 300, 200, 300)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    private companion object {
+        const val OLD_STOPWATCH_CHANNEL_ID = "stopwatch_channel"
     }
 }

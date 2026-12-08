@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,9 +40,11 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import info.upump.jymlight.R
 import info.upump.jymlight.ui.screens.navigation.botomnavigation.MyBottomNavigation
 import info.upump.jymlight.ui.screens.navigation.botomnavigation.NavGraph
+import info.upump.jymlight.ui.screens.navigation.botomnavigation.NavigationItem
 import info.upump.jymlight.ui.screens.screenscomponents.screen.SnackBar
 import info.upump.jymlight.ui.theme.MyOutlineTextTitleLabel20Text
 import info.upump.jymlight.ui.theme.MyTextTitleLabel20
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 const val WHITE_STYLE = 1
@@ -50,8 +53,21 @@ const val DEFAULT_STYLE = 0
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "UnrememberedMutableState")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun MainScreen() {
+fun MainScreen(workoutIdFromNotification: MutableStateFlow<Long>? = null) {
     val navController = rememberNavController()
+
+    // Тап по уведомлению секундомера: открываем экран обзора тренировки,
+    // с которой таймер был запущен.
+    LaunchedEffect(Unit) {
+        workoutIdFromNotification?.collect { workoutId ->
+            if (workoutId > 0) {
+                workoutIdFromNotification.value = -1L
+                navController.navigate(
+                    NavigationItem.ReviewWorkoutNavigationItem.routeWith(workoutId)
+                )
+            }
+        }
+    }
 
     val appBarTitle = remember {
         mutableStateOf("")

@@ -242,7 +242,7 @@ fun WorkoutReview(
                             notificationPermissionState.launchPermissionRequest()
                         }
                     },
-                    start = stopwatchVM::start,
+                    start = { stopwatchVM.start(id) },
                     stop = stopwatchVM::stop,
                     pause = stopwatchVM::pause,
                     resume = stopwatchVM::resume

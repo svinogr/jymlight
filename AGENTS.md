@@ -40,8 +40,27 @@
 - Таймер живёт в foreground service `service/StopWatchService.kt`, а не во
   ViewModel — работает при свёрнутом приложении. Состояние общее через
   синглтон `service/StopWatchStateHolder` (его же читает экран через `StopWatchVM`).
-- Основное уведомление: канал `stopwatch_channel` (IMPORTANCE_LOW, silent),
-  id = 1001, кнопки пауза/стоп.
+- Основное уведомление: канал `stopwatch_channel_v2` (IMPORTANCE_DEFAULT,
+  без звука/вибрации), id = 1001, кнопки пауза/стоп. IMPORTANCE_LOW не
+  использовать — MIUI прячет такие уведомления в «неважные» без кнопок.
+  Старый канал `stopwatch_channel` удаляется в `App.kt`.
+- Стиль уведомления — `DecoratedCustomViewStyle` + собственный макет
+  `res/layout/notification_stopwatch.xml` (RemoteViews): крупный
+  Chronometer и кнопки в одной строке. В макете только View, разрешённые
+  в RemoteViews (никаких `Space` — падает с InflateException). Цвета —
+  `@color/notification_stopwatch_content` (values — тёмный, values-night —
+  белый): HyperOS разворачивает макет не в теме SystemUI, атрибуты темы
+  не работают. Время при работающем таймере тикает самим виджетом
+  Chronometer (его base — elapsedRealtime), а не ежесекундным `notify()` —
+  иначе MIUI замораживает приложение в фоне и время замирает/сбоит.
+  На паузе — статичный TextView. `setShowWhen(false)` прячет «N мин назад».
+- Таймер считает время от метки старта (`System.currentTimeMillis()`),
+  а не суммой тиков — устойчив к задержкам корутины в фоне.
+- Тап по уведомлению открывает экран обзора тренировки, с которой запущен
+  таймер: экран передаёт id в `ACTION_START` (extra `EXTRA_WORKOUT_ID`),
+  сервис кладёт его в contentIntent, `MainActivityCompose` (singleTop,
+  `onNewIntent`) прокидывает id в `MainScreen`, который навигирует на
+  `workoutReview/{id}`.
 - Фича «часы»: чекбокс «уведомление» (рядом с «сигнал») на экране обзора тренировки.
   При включении каждую минуту сервис постит НОВОЕ короткое уведомление с
   временем таймера (id от 2000++, прошлое отменяется) на канале

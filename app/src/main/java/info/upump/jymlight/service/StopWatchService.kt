@@ -10,6 +10,9 @@ import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -46,9 +49,12 @@ class StopWatchService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var timerJob: Job? = null
 
-    private var lastTimeStamp = 0L
     private var timeMile = 0L
     private var lastNotifiedSecond = ""
+
+    // Тренировка, с экрана которой запущен секундомер, — чтобы по тапу
+    // на уведомление вернуться именно на неё, а не на главный экран.
+    private var workoutId = -1L
 
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -60,6 +66,7 @@ class StopWatchService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                workoutId = intent.getLongExtra(EXTRA_WORKOUT_ID, -1L)
                 startAsForeground()
                 startTimer()
             }
@@ -99,19 +106,19 @@ class StopWatchService : Service() {
         acquireWakeLock()
         timerJob?.cancel()
         timerJob = serviceScope.launch {
-            var chet = 0L
+            // Время считаем от метки старта, а не суммой тиков: если система
+            // задержит корутину (doze, фриз MIUI), таймер не будет отставать.
+            val startedAt = System.currentTimeMillis() - timeMile
+            var lastMinute = timeMile / 60000
             while (holder.status.value == StopWatchState.RESUME) {
-                lastTimeStamp = System.currentTimeMillis()
-                delay(10L)
-                val delta = System.currentTimeMillis() - lastTimeStamp
-                timeMile += delta
-                chet += delta
+                delay(50L)
+                timeMile = System.currentTimeMillis() - startedAt
                 val formatted = formatTime(timeMile)
                 holder.setTime(formatted)
-                updateNotificationTime(formatted)
 
-                if (chet >= 60000) {
-                    chet = 0
+                val minute = timeMile / 60000
+                if (minute > lastMinute) {
+                    lastMinute = minute
                     if (holder.isSoundEveryTime.value) playMinuteSound()
                     if (holder.isVibrateWatchEveryMinute.value) notifyWatch(formatted)
                 }
@@ -124,6 +131,7 @@ class StopWatchService : Service() {
         holder.setStatus(StopWatchState.PAUSE)
         timerJob?.cancel()
         releaseWakeLock()
+        lastNotifiedSecond = formatTime(timeMile).take(5)
         updateNotification()
     }
 
@@ -132,7 +140,8 @@ class StopWatchService : Service() {
         releaseWakeLock()
         cancelWatchNotifications()
         timeMile = 0L
-        lastTimeStamp = 0L
+        lastNotifiedSecond = ""
+        workoutId = -1L
         holder.reset()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -198,14 +207,6 @@ class StopWatchService : Service() {
         wakeLock = null
     }
 
-    private fun updateNotificationTime(formatted: String) {
-        // Обновляем уведомление раз в секунду, а не на каждый тик (10 мс).
-        val seconds = formatted.take(5)
-        if (seconds == lastNotifiedSecond) return
-        lastNotifiedSecond = seconds
-        updateNotification()
-    }
-
     private fun updateNotification() {
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         runCatching {
@@ -218,41 +219,75 @@ class StopWatchService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_btn_play_24)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(lastNotifiedSecond.ifEmpty { "00:00" })
             .setContentIntent(openAppPendingIntent())
             .setOngoing(true)
             .setSilent(true)
+            // HyperOS/MIUI не рисует кнопки действий у обычного шаблона
+            // уведомления — с DecoratedCustomViewStyle рисует.
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 
         when (holder.status.value) {
             StopWatchState.RESUME -> {
-                builder.addAction(
-                    R.drawable.ic_btn_pause_24,
-                    getString(R.string.action_pause),
-                    actionPendingIntent(ACTION_PAUSE, REQ_PAUSE)
-                )
-                builder.addAction(
-                    R.drawable.ic_btn_stop_24,
-                    getString(R.string.action_stop),
-                    actionPendingIntent(ACTION_STOP, REQ_STOP)
-                )
+                // Свой макет: крупный хронометр (тикает самим SystemUI,
+                // не замирает при заморозке приложения) и кнопки в одну
+                // строку с ним. showWhen=false прячет «N мин назад».
+                builder
+                    .setShowWhen(false)
+                    .setCustomContentView(buildStopwatchView(running = true))
+                    .setCustomBigContentView(buildStopwatchView(running = true))
             }
             StopWatchState.PAUSE -> {
-                builder.addAction(
-                    R.drawable.ic_btn_continue_24,
-                    getString(R.string.action_resume),
-                    actionPendingIntent(ACTION_RESUME, REQ_RESUME)
-                )
-                builder.addAction(
-                    R.drawable.ic_btn_stop_24,
-                    getString(R.string.action_stop),
-                    actionPendingIntent(ACTION_STOP, REQ_STOP)
-                )
+                builder
+                    .setShowWhen(false)
+                    .setCustomContentView(buildStopwatchView(running = false))
+                    .setCustomBigContentView(buildStopwatchView(running = false))
             }
             StopWatchState.STOP -> Unit
         }
         return builder.build()
+    }
+
+    // Макет уведомления секундомера. В состоянии RESUME показываем
+    // Chronometer (его base — в шкале elapsedRealtime, это API виджета,
+    // не путать с notification.when), в PAUSE — статичный текст.
+    private fun buildStopwatchView(running: Boolean): RemoteViews {
+        val views = RemoteViews(packageName, R.layout.notification_stopwatch)
+        if (running) {
+            views.setViewVisibility(R.id.notification_chronometer, View.VISIBLE)
+            views.setViewVisibility(R.id.notification_time_static, View.GONE)
+            views.setChronometer(
+                R.id.notification_chronometer,
+                SystemClock.elapsedRealtime() - timeMile,
+                null,
+                true
+            )
+            views.setViewVisibility(R.id.notification_btn_pause, View.VISIBLE)
+            views.setViewVisibility(R.id.notification_btn_resume, View.GONE)
+            views.setOnClickPendingIntent(
+                R.id.notification_btn_pause,
+                actionPendingIntent(ACTION_PAUSE, REQ_PAUSE)
+            )
+        } else {
+            views.setViewVisibility(R.id.notification_chronometer, View.GONE)
+            views.setViewVisibility(R.id.notification_time_static, View.VISIBLE)
+            views.setTextViewText(
+                R.id.notification_time_static,
+                lastNotifiedSecond.ifEmpty { "00:00" }
+            )
+            views.setViewVisibility(R.id.notification_btn_pause, View.GONE)
+            views.setViewVisibility(R.id.notification_btn_resume, View.VISIBLE)
+            views.setOnClickPendingIntent(
+                R.id.notification_btn_resume,
+                actionPendingIntent(ACTION_RESUME, REQ_RESUME)
+            )
+        }
+        views.setOnClickPendingIntent(
+            R.id.notification_btn_stop,
+            actionPendingIntent(ACTION_STOP, REQ_STOP)
+        )
+        return views
     }
 
     private fun actionPendingIntent(action: String, requestCode: Int): PendingIntent {
@@ -267,6 +302,9 @@ class StopWatchService : Service() {
 
     private fun openAppPendingIntent(): PendingIntent {
         val intent = Intent(this, MainActivityCompose::class.java)
+        if (workoutId > 0) {
+            intent.putExtra(EXTRA_WORKOUT_ID, workoutId)
+        }
         return PendingIntent.getActivity(
             this,
             REQ_OPEN_APP,
@@ -295,10 +333,12 @@ class StopWatchService : Service() {
     }
 
     companion object {
-        const val CHANNEL_ID = "stopwatch_channel"
+        const val CHANNEL_ID = "stopwatch_channel_v2"
         const val WATCH_CHANNEL_ID = "stopwatch_watch_channel"
         const val NOTIFICATION_ID = 1001
         private const val WATCH_NOTIFICATION_ID_BASE = 2000
+
+        const val EXTRA_WORKOUT_ID = "info.upump.jymlight.service.extra.WORKOUT_ID"
 
         const val ACTION_START = "info.upump.jymlight.service.action.START"
         const val ACTION_PAUSE = "info.upump.jymlight.service.action.PAUSE"

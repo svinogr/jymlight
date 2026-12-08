@@ -53,10 +53,11 @@ class StopWatchVM @Inject constructor(
         }
     }
 
-    fun start() {
+    fun start(workoutId: Long) {
         ContextCompat.startForegroundService(
             context,
             StopWatchService.intent(context, StopWatchService.ACTION_START)
+                .putExtra(StopWatchService.EXTRA_WORKOUT_ID, workoutId)
         )
     }
 
