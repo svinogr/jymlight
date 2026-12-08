@@ -73,7 +73,9 @@ fun StopWatch(
             )
             Row(modifier = Modifier.align(CenterHorizontally)) {
                 Text(
-                    style = MyWatchTitleLabel20,
+                    // tnum — моноширинные цифры: время тикает каждые 10 мс,
+                    // и без этого строка меняет ширину и дёргает соседние кнопки.
+                    style = MyWatchTitleLabel20.copy(fontFeatureSettings = "tnum"),
                     text = time,
                     modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)
                 )

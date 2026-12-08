@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Собственный макет уведомления секундомера: крупный хронометр слева,
+     кнопки управления в той же строке справа. Развёрнут в SystemUI,
+     поэтому цвета берутся из темы хоста (?android:attr/...) и сами
+     подстраиваются под светлую/тёмную шторку. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="4dp">
+
+    <Chronometer
+        android:id="@+id/notification_chronometer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/notification_stopwatch_content"
+        android:textSize="28sp" />
+
+    <TextView
+        android:id="@+id/notification_time_static"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/notification_stopwatch_content"
+        android:textSize="28sp"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/notification_btn_pause"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_pause"
+        android:src="@drawable/ic_btn_pause_24"
+        android:tint="@color/notification_stopwatch_content" />
+
+    <ImageButton
+        android:id="@+id/notification_btn_resume"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_resume"
+        android:src="@drawable/ic_btn_continue_24"
+        android:tint="@color/notification_stopwatch_content"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/notification_btn_stop"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_stop"
+        android:src="@drawable/ic_btn_stop_24"
+        android:tint="@color/notification_stopwatch_content" />
+</LinearLayout>

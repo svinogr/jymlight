@@ -26,4 +26,8 @@
     <color name="friday">#fbc02d</color>
     <color name="saturday">#f57c00</color>
     <color name="sunday">#d32f2f</color>
+
+    <!-- Контент уведомления секундомера: фон шторки задаёт система,
+         поэтому цвет привязан к системной теме (values-night — белый). -->
+    <color name="notification_stopwatch_content">#1C1B1F</color>
 </resources>
