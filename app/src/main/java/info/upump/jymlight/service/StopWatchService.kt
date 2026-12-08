@@ -67,8 +67,11 @@ class StopWatchService : Service() {
         when (intent?.action) {
             ACTION_START -> {
                 workoutId = intent.getLongExtra(EXTRA_WORKOUT_ID, -1L)
-                startAsForeground()
+                // Сначала статус RESUME, потом одно «правильное» уведомление:
+                // иначе публикуется пустое (STOP), а следом обновление —
+                // HyperOS такое обновление показывает с задержкой ~10 секунд.
                 startTimer()
+                startAsForeground()
             }
             ACTION_PAUSE -> pauseTimer()
             ACTION_RESUME -> startTimer()
@@ -221,7 +224,8 @@ class StopWatchService : Service() {
             .setContentTitle(getString(R.string.app_name))
             .setContentIntent(openAppPendingIntent())
             .setOngoing(true)
-            .setSilent(true)
+            // setSilent(true) не использовать: канал и так тихий, а HyperOS
+            // откладывает показ SILENT-уведомлений на ~10 секунд.
             // HyperOS/MIUI не рисует кнопки действий у обычного шаблона
             // уведомления — с DecoratedCustomViewStyle рисует.
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
