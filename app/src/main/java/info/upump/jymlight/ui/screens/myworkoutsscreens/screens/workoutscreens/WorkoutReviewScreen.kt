@@ -21,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,10 +56,8 @@ import info.upump.jymlight.ui.screens.mainscreen.AppBarAction
 import info.upump.jymlight.ui.screens.navigation.botomnavigation.NavigationItem
 import info.upump.jymlight.ui.screens.screenscomponents.BottomSheet
 import info.upump.jymlight.ui.screens.screenscomponents.itemcard.ListWorkoutForReview
-import info.upump.jymlight.ui.screens.screenscomponents.screen.SnackBar
 import info.upump.jymlight.ui.screens.screenscomponents.screen.SoundTimer
 import info.upump.jymlight.ui.screens.screenscomponents.screen.StopWatch
-import info.upump.jymlight.ui.screens.screenscomponents.screen.StopWatchState
 import info.upump.jymlight.ui.screens.viewmodel.workout.SoundTimerVM
 import info.upump.jymlight.ui.screens.viewmodel.workout.StopWatchVM
 import info.upump.jymlight.ui.screens.viewmodel.workout.WorkoutDetailVM
@@ -147,9 +143,6 @@ fun WorkoutReview(
 
     appBarTitle.value = title.value.collectAsState().value
 
-    val coroutine = rememberCoroutineScope()
-    val snackBarHostState = remember { SnackbarHostState() }
-
     LaunchedEffect(key1 = true) {
         val commentAction =
             AppBarAction(icon = R.drawable.ic_info_black_24dp) { bottomState.show() }
@@ -184,23 +177,7 @@ fun WorkoutReview(
         }
     ) {
         Scaffold(
-            modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
-            snackbarHost = {
-                SnackbarHost(
-                    snackBarHostState
-                ) {
-                    SnackBar(
-                        text = stringResource(id = R.string.snack_exit_workout),
-                        icon = R.drawable.ic_exit,
-                        action = {
-                            appBarActions.value = listOf()
-                            navHostController.popBackStack()
-                        },
-                        data = it
-                    )
-                }
-            }
-
+            modifier = Modifier.padding(top = paddingValues.calculateTopPadding())
         ) { it ->
             Column(
                 modifier = Modifier
@@ -269,13 +246,8 @@ fun WorkoutReview(
     }
 
     BackHandler {
-        coroutine.launch {
-            if (status.value != (StopWatchState.STOP))
-                snackBarHostState.showSnackbar("") else {
-                appBarActions.value = listOf()
-                navHostController.popBackStack()
-            }
-        }
+        appBarActions.value = listOf()
+        navHostController.popBackStack()
     }
 }
 
@@ -286,7 +258,6 @@ fun WorkoutReviewPreview() {
     val m: MutableState<String> =
         MutableStateFlow<String>(" ").asStateFlow().collectAsState() as MutableState<String>
     val bottomState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden)
-    val snackBarHostState = remember { SnackbarHostState() }
 
     val list = listOf(
         Exercise().apply {

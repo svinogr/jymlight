@@ -57,14 +57,23 @@ fun MainScreen(workoutIdFromNotification: MutableStateFlow<Long>? = null) {
     val navController = rememberNavController()
 
     // Тап по уведомлению секундомера: открываем экран обзора тренировки,
-    // с которой таймер был запущен.
+    // с которой таймер был запущен. Если этот экран уже открыт поверх стека —
+    // не навигируем повторно, иначе каждый тап добавляет копию экрана.
     LaunchedEffect(Unit) {
         workoutIdFromNotification?.collect { workoutId ->
             if (workoutId > 0) {
                 workoutIdFromNotification.value = -1L
-                navController.navigate(
-                    NavigationItem.ReviewWorkoutNavigationItem.routeWith(workoutId)
-                )
+                val currentEntry = navController.currentBackStackEntry
+                val isReviewAlreadyOpen =
+                    currentEntry?.destination?.route == NavigationItem.ReviewWorkoutNavigationItem.route &&
+                        currentEntry.arguments?.getLong("id") == workoutId
+                if (!isReviewAlreadyOpen) {
+                    navController.navigate(
+                        NavigationItem.ReviewWorkoutNavigationItem.routeWith(workoutId)
+                    ) {
+                        launchSingleTop = true
+                    }
+                }
             }
         }
     }
